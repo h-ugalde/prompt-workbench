@@ -1,0 +1,15 @@
+{
+  "name": "prompt-workbench",
+  "version": "0.1.0",
+  "description": "Write, structure and compare LLM prompts with token estimates. Runs entirely in the browser.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test",
+    "start": "python3 -m http.server 8080"
+  },
+  "devDependencies": {
+    "jsdom": "^25.0.1"
+  }
+}

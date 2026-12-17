@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+  <meta name="description" content="Structure LLM prompts, compare versions and estimate their token size. Runs entirely in your browser.">
+  <title>Prompt Workbench</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="module" src="src/main.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1 data-i18n="app.title">Prompt Workbench</h1>
+      <p class="tagline" data-i18n="app.tagline">Structure LLM prompts and measure their size. Everything runs in your browser.</p>
+    </div>
+    <button id="lang-toggle" class="btn ghost" type="button" aria-label="Switch to Spanish">ES</button>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-btn-builder" data-tab="builder" aria-controls="panel-builder" aria-selected="true" type="button" data-i18n="tab.builder">Builder</button>
+    <button class="tab" role="tab" id="tab-btn-compare" data-tab="compare" aria-controls="panel-compare" aria-selected="false" type="button" data-i18n="tab.compare">Compare</button>
+    <button class="tab" role="tab" id="tab-btn-library" data-tab="library" aria-controls="panel-library" aria-selected="false" type="button" data-i18n="tab.library">Library</button>
+  </nav>
+
+  <main>
+    <!-- Builder -->
+    <section id="panel-builder" class="panel" role="tabpanel" aria-labelledby="tab-btn-builder">
+      <div class="grid">
+        <form id="builder-form" class="card" autocomplete="off">
+          <h2 data-i18n="builder.heading">Describe the requirement</h2>
+
+          <label for="f-role" data-i18n="field.role">Role</label>
+          <input id="f-role" type="text" data-i18n-placeholder="field.role.ph" placeholder="e.g. a senior Android developer">
+
+          <label for="f-context" data-i18n="field.context">Context</label>
+          <textarea id="f-context" rows="2" data-i18n-placeholder="field.context.ph" placeholder="Background the model needs"></textarea>
+
+          <label for="f-task" data-i18n="field.task">Task</label>
+          <textarea id="f-task" rows="2" data-i18n-placeholder="field.task.ph" placeholder="What should the model do?"></textarea>
+
+          <label for="f-steps" data-i18n="field.steps">Steps (one per line)</label>
+          <textarea id="f-steps" rows="5"></textarea>
+
+          <label for="f-constraints" data-i18n="field.constraints">Constraints (one per line)</label>
+          <textarea id="f-constraints" rows="3"></textarea>
+
+          <label for="f-output" data-i18n="field.output">Output format</label>
+          <input id="f-output" type="text" data-i18n-placeholder="field.output.ph" placeholder="e.g. a unified diff">
+
+          <div class="row">
+            <button id="btn-example" class="btn" type="button" data-i18n="btn.example">Load example</button>
+            <button id="btn-clear" class="btn ghost" type="button" data-i18n="btn.clear">Clear</button>
+          </div>
+        </form>
+
+        <div class="card">
+          <h2 data-i18n="result.heading">Generated prompt</h2>
+
+          <fieldset class="styles">
+            <legend data-i18n="style.legend">Style</legend>
+            <label class="choice"><input type="radio" name="style" value="prose"> <span data-i18n="style.prose">Prose</span></label>
+            <label class="choice"><input type="radio" name="style" value="sections" checked> <span data-i18n="style.sections">Sections</span></label>
+            <label class="choice"><input type="radio" name="style" value="compact"> <span data-i18n="style.compact">Compact</span></label>
+          </fieldset>
+
+          <label for="prompt-output" class="sr-only" data-i18n="result.heading">Generated prompt</label>
+          <textarea id="prompt-output" class="output" rows="14" readonly></textarea>
+
+          <ul class="stats" aria-live="polite">
+            <li><strong id="stat-tokens">0</strong> <span data-i18n="stat.tokens">≈ tokens</span></li>
+            <li><strong id="stat-words">0</strong> <span data-i18n="stat.words">words</span></li>
+            <li><strong id="stat-chars">0</strong> <span data-i18n="stat.chars">characters</span></li>
+          </ul>
+
+          <div class="row">
+            <button id="btn-copy" class="btn" type="button" data-i18n="btn.copy">Copy</button>
+            <span id="copy-status" class="status" role="status"></span>
+          </div>
+
+          <h3 data-i18n="styles.heading">Same content, three styles</h3>
+          <table class="table" id="style-table">
+            <thead>
+              <tr>
+                <th scope="col" data-i18n="styles.col.style">Style</th>
+                <th scope="col" class="num" data-i18n="styles.col.tokens">≈ tokens</th>
+                <th scope="col" class="num" data-i18n="styles.col.vs">vs. Sections</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <p class="note" data-i18n="styles.note">Estimates only. Fewer tokens is cheaper and faster, but test that the model still follows the prompt.</p>
+
+          <div class="save">
+            <label for="save-name" data-i18n="save.label">Name</label>
+            <div class="row">
+              <input id="save-name" type="text" maxlength="80" data-i18n-placeholder="save.ph" placeholder="Name this prompt">
+              <button id="btn-save" class="btn" type="button" data-i18n="btn.save">Save to library</button>
+            </div>
+            <p id="save-status" class="status" role="status"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Compare -->
+    <section id="panel-compare" class="panel" role="tabpanel" aria-labelledby="tab-btn-compare" hidden>
+      <div class="card">
+        <h2 data-i18n="compare.heading">Compare two prompts</h2>
+        <div class="grid">
+          <div>
+            <label for="cmp-a" data-i18n="compare.a">Version A</label>
+            <textarea id="cmp-a" rows="12"></textarea>
+            <button id="btn-cmp-from-builder" class="btn ghost" type="button" data-i18n="compare.fromBuilder">Use builder prompt as A</button>
+          </div>
+          <div>
+            <label for="cmp-b" data-i18n="compare.b">Version B</label>
+            <textarea id="cmp-b" rows="12"></textarea>
+          </div>
+        </div>
+        <table class="table" id="cmp-table">
+          <thead>
+            <tr>
+              <th scope="col" data-i18n="compare.metric">Metric</th>
+              <th scope="col" class="num" data-i18n="compare.a">Version A</th>
+              <th scope="col" class="num" data-i18n="compare.b">Version B</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p id="cmp-summary" class="summary" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- Library -->
+    <section id="panel-library" class="panel" role="tabpanel" aria-labelledby="tab-btn-library" hidden>
+      <div class="card">
+        <h2 data-i18n="library.heading">Saved prompts</h2>
+        <ul id="library-list" class="library"></ul>
+        <p id="library-empty" class="note" data-i18n="library.empty">Nothing saved yet. Build a prompt and save it.</p>
+        <div class="row">
+          <button id="btn-export" class="btn" type="button" data-i18n="btn.export">Export JSON</button>
+          <button id="btn-import" class="btn ghost" type="button" data-i18n="btn.import">Import JSON</button>
+          <input id="import-file" class="sr-only" type="file" accept="application/json,.json" tabindex="-1" aria-hidden="true">
+        </div>
+        <p id="library-status" class="status" role="status"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p data-i18n="footer.privacy">No accounts, no tracking, no server. Saved prompts stay in this browser.</p>
+    <p><a href="https://github.com/h-ugalde/prompt-workbench" data-i18n="footer.source">Source code</a></p>
+  </footer>
+</body>
+</html>
